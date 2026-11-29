@@ -1,16 +1,25 @@
 {
   "title": "许舟模块合集",
-  "description": "面向 Rex 的模块合集，各模块独立更新、可分别订阅。当前收录国漫片单、日漫片单、流媒体片单、追剧日历与弹幕接入模块；片单与排播均来自 TMDB，不含播放源，弹幕需自行配置兼容服务端。",
+  "description": "面向 Rex 的模块合集，各模块独立更新、可分别订阅。当前收录国漫片单、日漫片单、流媒体片单、追剧日历、追更与弹幕接入模块；片单与排播来自 TMDB，追更读取 Bangumi 公开收藏，均不含播放源。",
   "icon": "https://raw.githubusercontent.com/zhiaon/rex-module/main/assets/rex-icon.png",
   "widgets": [
     {
       "id": "rex.anime.jp",
       "title": "日漫片单",
-      "description": "日本动画剧集与动画电影片单，含热门、本季新番、高分、剧场版与题材年份筛选，并支持按片名搜索。数据来自 TMDB，只提供条目与内置详情，不提供播放源。可选豆瓣辅助评分，无可靠匹配则不显示；列表仍按 TMDB 排序。",
+      "description": "日本动画剧集与动画电影片单，含热门、本季新番、高分、剧场版与题材年份筛选，并支持按片名搜索。数据来自 TMDB，只提供条目与内置详情，不提供播放源。",
       "requiredVersion": "0.0.7",
-      "version": "1.1.0",
+      "version": "1.0.1",
       "author": "许舟",
       "url": "https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/anime-jp.js"
+    },
+    {
+      "id": "rex.bangumi.follow",
+      "title": "追更",
+      "description": "填写 Bangumi 用户名即可查看该账号的动画收藏：在看、看过、想看，以及今日更新的番剧。全部使用 Bangumi 公开接口，不需要 API key、不需要登录，也不提供播放源。",
+      "requiredVersion": "0.0.7",
+      "version": "1.0.0",
+      "author": "许舟",
+      "url": "https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/bangumi-follow.js"
     },
     {
       "id": "rex.calendar.tv",
@@ -42,9 +51,9 @@
     {
       "id": "rex.platform.catalog",
       "title": "流媒体片单",
-      "description": "按流媒体平台上架情况浏览电影与剧集，支持切换地区、平台与排序。片单取自已上线该平台的条目，不提供播放源；平台是否可用随地区版权变动，列表为空表示该地区暂无该平台上架记录。可选豆瓣辅助评分，无可靠匹配则不显示；列表仍按 TMDB 排序。",
+      "description": "按流媒体平台上架情况浏览电影与剧集，支持切换地区、平台与排序。片单取自已上线该平台的条目，不提供播放源；平台是否可用随地区版权变动，列表为空表示该地区暂无该平台上架记录。",
       "requiredVersion": "0.0.7",
-      "version": "1.1.0",
+      "version": "1.0.1",
       "author": "许舟",
       "url": "https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/platform.js"
     }

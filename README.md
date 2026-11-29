@@ -22,6 +22,7 @@ https://raw.githubusercontent.com/zhiaon/rex-module/main/Xzhou.rex
 | [日漫片单](widgets/anime-jp.js) | 1.0.1 | 0.0.7 | 热门日漫、本季新番、高分、剧场版、题材年份筛选及片名搜索 |
 | [流媒体片单](widgets/platform.js) | 1.0.1 | 0.0.7 | 按 Netflix、Disney+、爱奇艺、腾讯等平台在所选地区的上架情况浏览电影与剧集 |
 | [追剧日历](widgets/calendar-tv.js) | 1.0.0 | 0.0.7 | 今日播出、本周播出、即将开播，以及按产地筛选的今日动画；免账号、免密钥 |
+| [追更](widgets/bangumi-follow.js) | 1.0.0 | 0.0.7 | 填 Bangumi 用户名即可看该账号的在看／看过／想看，以及今日更新番剧；免 key、免登录 |
 | [许舟弹幕](widgets/danmaku.js) | 4.9.6 | 0.0.2 | 对接 DandanPlay v2 兼容 API 的弹幕模块：搜索、分集、加载弹幕，需自行填写弹幕服务器 |
 
 单模块地址：
@@ -32,6 +33,7 @@ https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/anime-jp.js
 https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/platform.js
 https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/danmaku.js
 https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/calendar-tv.js
+https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/bangumi-follow.js
 ```
 
 最低脚本引擎版本不等于 Rex App 版本号。
@@ -50,13 +52,14 @@ https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/calendar-tv.js
 - 播放平台依据 TMDB 的上架数据（订阅类），只反映某地区该平台是否有该条目，不代表条目可在本机直接观看；TMDB 目前没有中国大陆的平台数据，地区可选台湾、香港、新加坡、日本、美国。某平台在该地区无上架记录时列表为空，属数据现状而非故障。
 - 豆瓣功能通过 147 项离线测试、43 项兼容回归及有限的模拟联网样例验证；二次元日漫与播放平台已通过字段校验与联网抽查，尚未在 Rex App 内导入验证。
 - 追剧日历读取 TMDB 的今日排播与近期待播数据，只表示「今天／本周有排播」，不含具体集数与播出时间；「即将开播」指未来 30 天内首播的新剧。「今日动画」最多扫描 3 页当日排播，产地可选不限／中国／日本／美国。Trakt 的公开接口同样需要 client_id，因此这里不使用 Trakt，也不需要任何账号或密钥。
+- 追更使用 Bangumi 公开接口（api.bgm.tv），只需要在全局参数填用户名或 UID，不需要 API key 或登录；只能读取公开可见的收藏，账号把收藏设为私密时列表会为空。Trakt 的公开接口同样要求 client_id，做不到真正的免 key，因此这里改用 Bangumi。未填用户名时只有「今日新番」可用。
 - 许舟弹幕是播放器侧弹幕接入模块，不提供弹幕服务端；未填写「弹幕服务器」时不发请求，也不会显示弹幕。上游维护在 [Danmaku-Studio](https://github.com/zhiaon/Danmaku-Studio)，本合集保留一份同步副本，更新时运行 `node scripts/sync-danmaku.mjs` 再重建目录。
 
 ## 仓库结构
 
 ```text
 Xzhou.rex                   合集目录，供 Rex 订阅
-widgets/                    各模块源码（guoman.js、anime-jp.js、platform.js、calendar-tv.js、danmaku.js）
+widgets/                    各模块源码（guoman.js、anime-jp.js、platform.js、calendar-tv.js、bangumi-follow.js、danmaku.js）
 assets/rex-icon.png         合集头像
 scripts/build-index.mjs     合集目录生成与一致性校验
 scripts/sync-danmaku.mjs    从 Danmaku-Studio 同步弹幕模块
