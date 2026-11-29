@@ -1,6 +1,6 @@
 {
   "title": "许舟模块合集",
-  "description": "面向 Rex 的模块合集，各模块独立更新、可分别订阅。当前收录国漫片单、日漫片单、流媒体片单、国内平台专属片单、追剧日历、追更、甜瓜短剧与弹幕接入模块；片单与排播来自 TMDB、爱奇艺和哔哩哔哩，追更读取 Bangumi 公开收藏，甜瓜短剧自带播放源，其余不含播放源。",
+  "description": "面向 Rex 的模块合集，各模块独立更新、可分别订阅。当前收录国漫片单、日漫片单、流媒体片单、国内平台专属片单、追剧日历、追更、甜瓜短剧与弹幕接入模块；片单与排播来自 TMDB、爱奇艺、哔哩哔哩、腾讯视频和优酷（官网首屏独播精选，不分页），追更读取 Bangumi 公开收藏，甜瓜短剧自带播放源，其余不含播放源。",
   "icon": "https://raw.githubusercontent.com/zhiaon/rex-module/main/assets/rex-icon.png",
   "widgets": [
     {
@@ -51,9 +51,9 @@
     {
       "id": "rex.platform.cn.exclusive",
       "title": "国内平台专属片单",
-      "description": "按爱奇艺独播标记和哔哩哔哩独家分类浏览作品。独家口径以平台为准，仅提供片单与详情，不提供播放源。",
+      "description": "浏览爱奇艺独播电影与剧集、哔哩哔哩独家番剧与国创、腾讯视频独播电影，以及优酷电视剧频道官网首屏的独播精选（单页，不分页）。独播与独家以平台标记为准，仅提供片单与详情，不提供播放源。",
       "requiredVersion": "0.0.7",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "许舟",
       "url": "https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/platform-cn.js"
     },
