@@ -10,7 +10,7 @@
       "requiredVersion": "0.0.7",
       "version": "1.1.0",
       "author": "许舟",
-      "url": "https://raw.githubusercontent.com/zhiaon/Rex/main/widgets/guoman.js"
+      "url": "https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/guoman.js"
     }
   ]
 }

@@ -9,7 +9,7 @@
 将下面地址添加到 Rex 的合集／订阅入口：
 
 ```text
-https://raw.githubusercontent.com/zhiaon/Rex/main/Rex.rex
+https://raw.githubusercontent.com/zhiaon/rex-module/main/Rex.rex
 ```
 
 以后更新模块时沿用这个主地址即可。旧的 `Rex.fwd` 已停用，链接不再返回合集。
@@ -23,7 +23,7 @@ https://raw.githubusercontent.com/zhiaon/Rex/main/Rex.rex
 国漫单模块地址：
 
 ```text
-https://raw.githubusercontent.com/zhiaon/Rex/main/widgets/guoman.js
+https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/guoman.js
 ```
 
 最低脚本引擎版本不等于 Rex App 版本号。

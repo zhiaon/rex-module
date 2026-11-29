@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const base = 'https://raw.githubusercontent.com/zhiaon/Rex/main/';
+const base = 'https://raw.githubusercontent.com/zhiaon/rex-module/main/';
 const folder = path.join(root, 'widgets');
 const files = fs.readdirSync(folder).filter(name => name.endsWith('.js')).sort();
 const ids = new Set();
