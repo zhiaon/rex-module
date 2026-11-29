@@ -6,19 +6,13 @@
 
 ## 合集订阅地址
 
-将下面主地址添加到 Rex 的合集／订阅入口：
+将下面地址添加到 Rex 的合集／订阅入口：
 
 ```text
 https://raw.githubusercontent.com/zhiaon/Rex/main/Rex.rex
 ```
 
-旧地址继续兼容：
-
-```text
-https://raw.githubusercontent.com/zhiaon/Rex/main/Rex.fwd
-```
-
-两个目录内容一致；以后更新模块时沿用主地址即可。
+以后更新模块时沿用这个主地址即可。旧的 `Rex.fwd` 已停用，链接不再返回合集。
 
 ## 当前收录
 
@@ -49,8 +43,7 @@ https://raw.githubusercontent.com/zhiaon/Rex/main/widgets/guoman.js
 ## 仓库结构
 
 ```text
-Rex.rex                   主合集目录，供 Rex 订阅
-Rex.fwd                   兼容旧订阅地址的同内容目录
+Rex.rex                   合集目录，供 Rex 订阅
 widgets/guoman.js          国漫模块
 scripts/build-index.mjs    合集目录生成与一致性校验
 README.md                 使用说明
@@ -68,6 +61,6 @@ node scripts/build-index.mjs
 node scripts/build-index.mjs --check
 ```
 
-5. 将新增或修改的 JS 与生成后的 `Rex.rex`、`Rex.fwd` 一起提交。
+5. 将新增或修改的 JS 与生成后的 `Rex.rex` 一起提交。
 
 生成器仅用于本仓库可信、自行维护的代码；不要用它执行未知来源的 JS。仓库不收录个人账号、令牌、Cookie、私有服务器地址或其他凭据。

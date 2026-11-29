@@ -41,16 +41,14 @@ const index = {
   icon: '',
   widgets
 };
-const outputs = ['Rex.rex', 'Rex.fwd'].map(name => path.join(root, name));
+const output = path.join(root, 'Rex.rex');
 const content = JSON.stringify(index, null, 2) + '\n';
 if (process.argv.includes('--check')) {
-  for (const output of outputs) {
-    if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== content) {
-      throw Error(path.basename(output) + ' 与模块元数据不同步，请运行 node scripts/build-index.mjs');
-    }
+  if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== content) {
+    throw Error('Rex.rex 与模块元数据不同步，请运行 node scripts/build-index.mjs');
   }
-  console.log('合集校验通过：' + widgets.length + ' 个模块，Rex.rex 主入口与 Rex.fwd 兼容入口');
+  console.log('合集校验通过：' + widgets.length + ' 个模块（Rex.rex）');
 } else {
-  for (const output of outputs) fs.writeFileSync(output, content);
-  console.log('已生成 Rex.rex 与 Rex.fwd：' + widgets.length + ' 个模块');
+  fs.writeFileSync(output, content);
+  console.log('已生成 Rex.rex：' + widgets.length + ' 个模块');
 }
