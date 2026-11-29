@@ -1,6 +1,6 @@
 {
   "title": "许舟模块合集",
-  "description": "面向 Rex 的模块合集，各模块独立更新、可分别订阅。当前收录国漫片单、日漫片单、流媒体片单与弹幕接入模块；片单均基于 TMDB，不含播放源，弹幕需自行配置兼容服务端。",
+  "description": "面向 Rex 的模块合集，各模块独立更新、可分别订阅。当前收录国漫片单、日漫片单、流媒体片单、追剧日历与弹幕接入模块；片单与排播均来自 TMDB，不含播放源，弹幕需自行配置兼容服务端。",
   "icon": "https://raw.githubusercontent.com/zhiaon/rex-module/main/assets/rex-icon.png",
   "widgets": [
     {
@@ -11,6 +11,15 @@
       "version": "1.0.1",
       "author": "许舟",
       "url": "https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/anime-jp.js"
+    },
+    {
+      "id": "rex.calendar.tv",
+      "title": "追剧日历",
+      "description": "按排播看剧：今日播出、本周播出、即将开播，以及今日更新的动画。数据来自 TMDB 的当日与近期待播列表，只提供条目与内置详情，不提供播放源，也不需要任何账号或密钥。",
+      "requiredVersion": "0.0.7",
+      "version": "1.0.0",
+      "author": "许舟",
+      "url": "https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/calendar-tv.js"
     },
     {
       "id": "zhiaon.logvar.danmu",
