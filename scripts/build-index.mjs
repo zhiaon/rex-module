@@ -41,14 +41,14 @@ const index = {
   icon: '',
   widgets
 };
-const output = path.join(root, 'Rex.rex');
+const output = path.join(root, 'Xzhou.rex');
 const content = JSON.stringify(index, null, 2) + '\n';
 if (process.argv.includes('--check')) {
   if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== content) {
-    throw Error('Rex.rex 与模块元数据不同步，请运行 node scripts/build-index.mjs');
+    throw Error('Xzhou.rex 与模块元数据不同步，请运行 node scripts/build-index.mjs');
   }
-  console.log('合集校验通过：' + widgets.length + ' 个模块（Rex.rex）');
+  console.log('合集校验通过：' + widgets.length + ' 个模块（Xzhou.rex）');
 } else {
   fs.writeFileSync(output, content);
-  console.log('已生成 Rex.rex：' + widgets.length + ' 个模块');
+  console.log('已生成 Xzhou.rex：' + widgets.length + ' 个模块');
 }
