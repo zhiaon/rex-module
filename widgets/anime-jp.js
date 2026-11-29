@@ -1,8 +1,8 @@
 var WidgetMetadata = {
   id: "rex.anime.jp",
-  title: "二次元日漫",
+  title: "日漫片单",
   author: "许舟",
-  version: "1.0.0",
+  version: "1.0.1",
   requiredVersion: "0.0.7",
   contentType: "video",
   description: "日本动画剧集与动画电影片单，含热门、本季新番、高分、剧场版与题材年份筛选，并支持按片名搜索。数据来自 TMDB，只提供条目与内置详情，不提供播放源。",

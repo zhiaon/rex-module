@@ -1,8 +1,8 @@
 var WidgetMetadata = {
   id: "rex.platform.catalog",
-  title: "播放平台",
+  title: "流媒体片单",
   author: "许舟",
-  version: "1.0.0",
+  version: "1.0.1",
   requiredVersion: "0.0.7",
   contentType: "video",
   description: "按流媒体平台上架情况浏览电影与剧集，支持切换地区、平台与排序。片单取自已上线该平台的条目，不提供播放源；平台是否可用随地区版权变动，列表为空表示该地区暂无该平台上架记录。",

@@ -18,9 +18,9 @@ https://raw.githubusercontent.com/zhiaon/rex-module/main/Xzhou.rex
 
 | 模块 | 版本 | 最低脚本引擎 | 功能 |
 | --- | --- | --- | --- |
-| [国漫](widgets/guoman.js) | 1.1.0 | 0.0.7 | 热门、近期首播、口碑、已完结、国漫电影、分类筛选、搜索及可选豆瓣评分 |
-| [二次元日漫](widgets/anime-jp.js) | 1.0.0 | 0.0.7 | 热门日漫、本季新番、高分、剧场版、题材年份筛选及片名搜索 |
-| [播放平台](widgets/platform.js) | 1.0.0 | 0.0.7 | 按 Netflix、Disney+、爱奇艺、腾讯等平台在所选地区的上架情况浏览电影与剧集 |
+| [国漫片单](widgets/guoman.js) | 1.1.1 | 0.0.7 | 热门、近期首播、口碑、已完结、国漫电影、分类筛选、搜索及可选豆瓣评分 |
+| [日漫片单](widgets/anime-jp.js) | 1.0.1 | 0.0.7 | 热门日漫、本季新番、高分、剧场版、题材年份筛选及片名搜索 |
+| [流媒体片单](widgets/platform.js) | 1.0.1 | 0.0.7 | 按 Netflix、Disney+、爱奇艺、腾讯等平台在所选地区的上架情况浏览电影与剧集 |
 
 单模块地址：
 

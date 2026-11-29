@@ -1,8 +1,8 @@
 var WidgetMetadata = {
   id: "rex.guoman.tmdb",
-  title: "国漫",
+  title: "国漫片单",
   author: "许舟",
-  version: "1.1.0",
+  version: "1.1.1",
   requiredVersion: "0.0.7",
   contentType: "video",
   description: "国漫剧集与动画电影片单，支持热门、近期首播、口碑、完结、题材年份筛选和搜索。结合 TMDB 动画类型、产地和原始语言记录筛选，可能排除外语合拍作品；不提供播放源。可选豆瓣辅助评分，无可靠匹配则不显示；列表仍按 TMDB 排序。",
