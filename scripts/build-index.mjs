@@ -37,7 +37,7 @@ const widgets = files.map(name => {
 if (!widgets.length) throw Error('合集至少需要一个模块');
 const index = {
   title: '许舟模块合集',
-  description: '面向 Rex 的模块合集，各模块独立更新、可分别订阅。当前收录国漫片单、日漫片单与流媒体片单，均基于 TMDB 提供条目与内置详情，不提供播放源。',
+  description: '面向 Rex 的模块合集，各模块独立更新、可分别订阅。当前收录国漫片单、日漫片单、流媒体片单与弹幕接入模块；片单均基于 TMDB，不含播放源，弹幕需自行配置兼容服务端。',
   icon: base + 'assets/rex-icon.png',
   widgets
 };
