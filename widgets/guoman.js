@@ -2,10 +2,10 @@ var WidgetMetadata = {
   id: "rex.guoman.tmdb",
   title: "国漫",
   author: "许舟",
-  version: "1.0.0",
+  version: "1.1.0",
   requiredVersion: "0.0.7",
   contentType: "video",
-  description: "国漫剧集与动画电影片单，支持热门、近期首播、口碑、完结、题材年份筛选和搜索。结合 TMDB 动画类型、产地和原始语言记录筛选，可能排除外语合拍作品；不提供播放源。",
+  description: "国漫剧集与动画电影片单，支持热门、近期首播、口碑、完结、题材年份筛选和搜索。结合 TMDB 动画类型、产地和原始语言记录筛选，可能排除外语合拍作品；不提供播放源。可选豆瓣辅助评分，无可靠匹配则不显示；列表仍按 TMDB 排序。",
   globalParams: [{
     name: "language", title: "资料语言", type: "enumeration", value: "zh-CN",
     enumOptions: [
@@ -13,6 +13,9 @@ var WidgetMetadata = {
       { title: "繁體中文", value: "zh-TW" },
       { title: "English", value: "en-US" }
     ]
+  }, {
+    name: "douban", title: "豆瓣辅助评分", type: "enumeration", value: "on",
+    enumOptions: [{ title: "开启", value: "on" }, { title: "关闭", value: "off" }]
   }],
   modules: [
     {
@@ -152,7 +155,6 @@ function guomanItem(row, mediaType) {
   var title = row && (mediaType === "tv" ? row.name || row.original_name : row.title || row.original_title);
   if (!row || !Number.isSafeInteger(id) || id < 1 || typeof title !== "string" || !title.trim()) return null;
   var date = mediaType === "tv" ? row.first_air_date : row.release_date;
-  var year = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.slice(0, 4) : "年份待补";
   var rating = row.vote_average == null ? NaN : Number(row.vote_average);
   var item = {
     id: id, type: "tmdb", mediaType: mediaType, title: title.trim(),
@@ -165,11 +167,18 @@ function guomanItem(row, mediaType) {
   if (Number.isFinite(rating) && rating >= 0 && rating <= 10) item.rating = rating;
   return item;
 }
-function guomanUnique(items) {
+function guomanEntry(row, mediaType) {
+  var item = guomanItem(row, mediaType);
+  if (!item) return null;
+  var original = mediaType === "tv" ? row.original_name : row.original_title;
+  var localized = mediaType === "tv" ? row.name : row.title;
+  return { item: item, original: typeof original === "string" && original.trim() ? original : localized };
+}
+function guomanUnique(entries) {
   var seen = Object.create(null);
-  return items.filter(function (item) {
-    if (!item) return false;
-    var key = item.mediaType + ":" + item.id;
+  return entries.filter(function (entry) {
+    if (!entry) return false;
+    var key = entry.item.mediaType + ":" + entry.item.id;
     if (seen[key]) return false;
     seen[key] = true;
     return true;
@@ -220,11 +229,12 @@ async function guomanDiscover(params, preset) {
     }
   }
   var rows = await guomanResults("discover/" + mediaType, query);
-  return guomanUnique(rows.filter(function (row) {
+  var entries = rows.filter(function (row) {
     if (!guomanIsAnimation(row)) return false;
     // Discover applies origin filtering server-side. Reject explicit contradictory metadata.
     return !Array.isArray(row.origin_country) || !row.origin_country.length || guomanHasCountry(row.origin_country);
-  }).map(function (row) { return guomanItem(row, mediaType); }));
+  }).map(function (row) { return guomanEntry(row, mediaType); });
+  return guomanFinish(entries, params);
 }
 async function loadPopular(params) { return guomanDiscover(params, "popular"); }
 async function loadRecent(params) { return guomanDiscover(params, "recent"); }
@@ -240,10 +250,11 @@ async function guomanSearchType(mediaType, query) {
   var items = [];
   for (var start = 0; start < rows.length; start += 4) {
     var batch = await Promise.all(rows.slice(start, start + 4).map(async function (row) {
-      var item = guomanItem(row, mediaType);
-      if (!item) return null;
+      var entry = guomanEntry(row, mediaType);
+      if (!entry) return null;
+      var item = entry.item;
       if (Array.isArray(row.origin_country) && row.origin_country.length) {
-        return guomanHasCountry(row.origin_country) ? item : null;
+        return guomanHasCountry(row.origin_country) ? entry : null;
       }
       var detail;
       try { detail = await guomanGet(mediaType + "/" + item.id, { language: query.language }); }
@@ -252,7 +263,7 @@ async function guomanSearchType(mediaType, query) {
         throw new Error("国漫：TMDB 详情数据格式异常。");
       }
       if (detail.adult === true || !guomanOriginalLanguage(detail) || !detail.genres.some(function (genre) { return genre && Number(genre.id) === 16; })) return null;
-      return guomanCountry(detail) ? item : null;
+      return guomanCountry(detail) ? entry : null;
     }));
     items = items.concat(batch);
   }
@@ -272,5 +283,220 @@ async function search(params) {
   var items = [];
   if (mediaType === "all" || mediaType === "tv") items = await guomanSearchType("tv", query);
   if (mediaType === "all" || mediaType === "movie") items = items.concat(await guomanSearchType("movie", query));
-  return guomanUnique(items);
+  return guomanFinish(items, params);
+}
+
+var guomanDoubanCacheKey = "douban.scores.v1";
+var guomanDoubanCooldownKey = "douban.cooldown.v1";
+var guomanDoubanTTL = { hit: 86400000, miss: 3600000, error: 600000 };
+var guomanDoubanLimit = 220;
+
+function guomanDoubanText(text) {
+  return typeof text === "string" ? text.replace(/[\u200B-\u200F\uFEFF]/g, "")
+    .replace(/[\uFF01-\uFF5E]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); }).trim() : "";
+}
+function guomanDoubanName(text) {
+  // Normalize common punctuation, but keep it between digits (1.2 is not 12 or 1-2).
+  return guomanDoubanText(text).toLowerCase()
+    .replace(/[\s'"‘’“”.,，。:：;；!！?？·・…、()（）\[\]【】《》「」『』_\-—–]+/g, function (marks, i, text) {
+      return /[0-9]/.test(text.charAt(i - 1)) && /[0-9]/.test(text.charAt(i + marks.length)) ? marks : "";
+    });
+}
+function guomanDoubanSeason(text) {
+  var name = guomanDoubanText(text).replace(/[\s)\]】》」』.,，。!！?？]+$/, "");
+  var suffix = /第\s*([0-9]+|[零〇一二三四五六七八九十百两]+)\s*季$/.exec(name);
+  if (!suffix) {
+    suffix = /season\s*([0-9]+)$/i.exec(name);
+    if (suffix && /[a-z0-9]$/i.test(name.slice(0, suffix.index))) suffix = null;
+  }
+  return suffix ? { base: name.slice(0, suffix.index), first: /^(?:1|一)$/.test(suffix[1]) } : null;
+}
+function guomanDoubanMatch(identity, title) {
+  var name = guomanDoubanName(title);
+  if (!name) return null;
+  if (!identity.tv) return name === identity.name ? "movie" : null;
+  var season = guomanDoubanSeason(title);
+  if (!season) return !identity.season && name === identity.name ? "entry" : null;
+  if (!season.first) return null;
+  return (name === identity.name || !identity.season && guomanDoubanName(season.base) === identity.name) ? "first" : null;
+}
+function guomanDoubanIdentity(entry) {
+  var item = entry.item;
+  var title = typeof entry.original === "string" ? entry.original.trim() : "";
+  var year = item.releaseDate && item.releaseDate.slice(0, 4);
+  if (!/[\u3400-\u9FFF]/.test(title) || !year || year === "0000") return null;
+  var tv = item.mediaType === "tv";
+  return { title: title, name: guomanDoubanName(title), year: year, tv: tv, season: tv && guomanDoubanSeason(title),
+    key: JSON.stringify([item.mediaType, item.id, title, year]) };
+}
+function guomanDoubanId(value) {
+  return (typeof value === "number" || typeof value === "string") && /^[1-9]\d*$/.test(String(value)) &&
+    Number.isSafeInteger(Number(value)) ? String(value) : null;
+}
+function guomanDoubanYear(value, year) {
+  return value === year || value === Number(year);
+}
+function guomanDoubanRate(rate) {
+  if ((typeof rate !== "number" && typeof rate !== "string") || !/^\d+(?:\.\d+)?$/.test(String(rate))) return null;
+  var n = Number(rate);
+  return Number.isFinite(n) && n > 0 && n <= 10 ? n : null;
+}
+function guomanDoubanApply(item, identity, data) {
+  var label = data.label === "first" ? "豆瓣首季" : data.label === "entry" ? "豆瓣条目" : "豆瓣";
+  item.subtitle = (typeof item.rating === "number" ? "TMDB " + item.rating.toFixed(1) + " · " : "") + label + " " + data.rate.toFixed(1);
+  if (identity.tv) {
+    item.description += (item.description ? "\n\n" : "") + "豆瓣匹配条目：《" + data.title + "》（" + identity.year + "），非全系列评分。";
+  }
+}
+function guomanDoubanRead(key) {
+  try {
+    var value = Widget.storage.get(key);
+    return typeof value === "string" ? JSON.parse(value) : value;
+  } catch (_) { return null; }
+}
+function guomanDoubanWrite(key, value) {
+  try { Widget.storage.set(key, value); } catch (_) { /* Optional storage. */ }
+}
+function guomanDoubanFresh(record, now) {
+  if (!record || typeof record !== "object" || !Number.isSafeInteger(record.at) || record.at < 0 || record.at > now) return false;
+  var data = record.data;
+  if (record.kind === "hit") {
+    if (!data || Array.isArray(data) || !guomanDoubanId(data.id) || typeof data.title !== "string" || !data.title.trim() ||
+        typeof data.rate !== "number" || guomanDoubanRate(data.rate) === null ||
+        ["movie", "first", "entry"].indexOf(data.label) < 0) return false;
+  } else if ((record.kind !== "miss" && record.kind !== "error") || data !== null) return false;
+  return now - record.at < guomanDoubanTTL[record.kind];
+}
+function guomanDoubanTrim(records, now) {
+  var out = Object.create(null);
+  Object.keys(records).filter(function (key) { return guomanDoubanFresh(records[key], now); })
+    .sort(function (a, b) { return records[b].at - records[a].at; }).slice(0, guomanDoubanLimit)
+    .forEach(function (key) { out[key] = records[key]; });
+  return out;
+}
+function guomanDoubanLoad(now) {
+  var stored = guomanDoubanRead(guomanDoubanCacheKey);
+  return !stored || typeof stored !== "object" || Array.isArray(stored) ? Object.create(null) : guomanDoubanTrim(stored, now);
+}
+function guomanDoubanSave(records) {
+  var now = Date.now();
+  guomanDoubanWrite(guomanDoubanCacheKey, guomanDoubanTrim(Object.assign(guomanDoubanLoad(now), records), now));
+}
+function guomanDoubanCooling() {
+  var at = guomanDoubanRead(guomanDoubanCooldownKey);
+  var now = Date.now();
+  return Number.isSafeInteger(at) && at >= 0 && at <= now && now - at < guomanDoubanTTL.miss;
+}
+function guomanDoubanCanRequest(state) {
+  // Reserve the full 3-second HTTP timeout within the nine-second page budget.
+  return !state.blocked && Date.now() + 3000 <= state.deadline && !guomanDoubanCooling();
+}
+function guomanDoubanBlock(state) {
+  if (!state.blocked) {
+    state.blocked = true;
+    guomanDoubanWrite(guomanDoubanCooldownKey, Date.now());
+  }
+}
+function guomanDoubanRestricted(status) {
+  return status === 401 || status === 403 || status === 429 || (status >= 300 && status < 400);
+}
+async function guomanDoubanJSON(url, state) {
+  var response;
+  try {
+    response = await Widget.http.request({ url: url, method: "GET", timeout: 3,
+      allow_redirects: false, headers: { Accept: "application/json" } });
+  } catch (error) {
+    // Rex throws non-2xx as "HTTP 403: ..." (including redirects when disabled).
+    var match = /\bHTTP\s+(\d{3})\b/i.exec(String(error && error.message || error || ""));
+    if (guomanDoubanRestricted(Number(error && error.statusCode || (match && match[1])))) guomanDoubanBlock(state);
+    return undefined;
+  }
+  var status = response && response.statusCode;
+  if (guomanDoubanRestricted(status)) guomanDoubanBlock(state);
+  if (!Number.isInteger(status) || status < 200 || status >= 300) return undefined;
+  var body = response.data;
+  var headers = response.headers || {};
+  var contentType = Object.keys(headers).filter(function (key) { return key.toLowerCase() === "content-type"; })[0];
+  if (/\b(?:text\/html|application\/xhtml\+xml)\b/i.test(String(headers[contentType] || "")) ||
+      typeof body === "string" && /^\s*</.test(body)) {
+    guomanDoubanBlock(state);
+    return undefined;
+  }
+  return typeof body === "string" ? JSON.parse(body) : body;
+}
+async function guomanDoubanLookup(identity, state) {
+  var base = "https://movie.douban.com/j/";
+  var list = await guomanDoubanJSON(base + "subject_suggest?q=" + encodeURIComponent(identity.title), state);
+  if (!Array.isArray(list)) return undefined;
+  var candidates = Object.create(null);
+  for (var i = 0; i < list.length; i++) {
+    var candidate = list[i];
+    if (!candidate || !guomanDoubanYear(candidate.year, identity.year)) continue;
+    var label = guomanDoubanMatch(identity, candidate.title);
+    if (!label) continue;
+    var id = guomanDoubanId(candidate.id);
+    if (!id) return null;
+    // Identical records for one ID count once; conflicting titles are ambiguous.
+    var name = guomanDoubanName(candidate.title);
+    if (candidates[id] && candidates[id].name !== name) return null;
+    candidates[id] = { id: id, name: name, title: candidate.title.trim(), label: label };
+  }
+  var ids = Object.keys(candidates);
+  if (ids.length !== 1) return null;
+  if (!guomanDoubanCanRequest(state)) return false;
+  var expected = candidates[ids[0]];
+  var body = await guomanDoubanJSON(base + "subject_abstract?subject_id=" + expected.id, state);
+  var s = body && body.subject;
+  if (!body || body.r !== 0 || !s || typeof s !== "object" || Array.isArray(s) ||
+      typeof s.title !== "string" || typeof s.is_tv !== "boolean" || !Array.isArray(s.types) || s.release_year == null) return undefined;
+  // The abstract decorates the title with a year; strip only an agreeing year suffix.
+  var title = guomanDoubanText(s.title);
+  var suffix = /\s*\((\d{4})\)$/.exec(title);
+  if (suffix && guomanDoubanName(title) !== expected.name) {
+    if (suffix[1] !== identity.year) return null;
+    title = title.slice(0, suffix.index);
+  }
+  var rate = guomanDoubanRate(s.rate);
+  if (guomanDoubanId(s.id) !== expected.id || !guomanDoubanYear(s.release_year, identity.year) ||
+      guomanDoubanName(title) !== expected.name || s.is_tv !== identity.tv || s.types.indexOf("动画") < 0 || rate === null) return null;
+  return { id: expected.id, title: expected.title, label: expected.label, rate: rate };
+}
+async function guomanFinish(entries, params) {
+  entries = guomanUnique(entries);
+  var items = entries.map(function (entry) { return entry.item; });
+  if (!items.length || (params.douban != null && params.douban !== "on")) return items;
+  var now = Date.now();
+  var state = { deadline: now + 9000, blocked: false };
+  var cached = guomanDoubanLoad(now);
+  var pending = [];
+  var records = Object.create(null);
+  // Cache pass first: a slow or blocked request must not hide later cached scores.
+  entries.forEach(function (entry) {
+    var identity = guomanDoubanIdentity(entry);
+    if (!identity) return;
+    var record = cached[identity.key];
+    if (record && record.kind !== "hit") return;
+    if (record && guomanDoubanMatch(identity, record.data.title) === record.data.label) {
+      guomanDoubanApply(entry.item, identity, record.data);
+    } else {
+      pending.push({ item: entry.item, identity: identity });
+    }
+  });
+  if (!pending.length || !Widget.http || typeof Widget.http.request !== "function") return items;
+  var next = 0;
+  async function worker() {
+    while (next < pending.length && guomanDoubanCanRequest(state)) {
+      var job = pending[next++];
+      var data = undefined;
+      try { data = await guomanDoubanLookup(job.identity, state); }
+      catch (_) { /* Invalid response or encoding must not break the TMDB page. */ }
+      if (data) guomanDoubanApply(job.item, job.identity, data);
+      if (data !== false && (!state.blocked || data)) {
+        records[job.identity.key] = { at: Date.now(), kind: data ? "hit" : data === null ? "miss" : "error", data: data || null };
+      }
+    }
+  }
+  await Promise.all([worker(), worker()]);
+  if (Object.keys(records).length) guomanDoubanSave(records);
+  return items;
 }

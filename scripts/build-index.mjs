@@ -37,16 +37,20 @@ const widgets = files.map(name => {
 if (!widgets.length) throw Error('合集至少需要一个模块');
 const index = {
   title: '许舟模块合集',
-  description: '许舟制作的 Rex 模块合集。各模块独立更新；当前包含国漫片单与搜索，不提供播放源。',
+  description: '许舟制作的 Rex 模块合集。各模块独立更新；当前包含国漫片单、搜索及可选豆瓣辅助评分，不提供播放源。',
   icon: '',
   widgets
 };
-const output = path.join(root, 'Rex.fwd');
+const outputs = ['Rex.rex', 'Rex.fwd'].map(name => path.join(root, name));
 const content = JSON.stringify(index, null, 2) + '\n';
 if (process.argv.includes('--check')) {
-  if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== content) throw Error('Rex.fwd 与模块元数据不同步，请运行 node scripts/build-index.mjs');
-  console.log('合集校验通过：' + widgets.length + ' 个模块');
+  for (const output of outputs) {
+    if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== content) {
+      throw Error(path.basename(output) + ' 与模块元数据不同步，请运行 node scripts/build-index.mjs');
+    }
+  }
+  console.log('合集校验通过：' + widgets.length + ' 个模块，Rex.rex 主入口与 Rex.fwd 兼容入口');
 } else {
-  fs.writeFileSync(output, content);
-  console.log('已生成 Rex.fwd：' + widgets.length + ' 个模块');
+  for (const output of outputs) fs.writeFileSync(output, content);
+  console.log('已生成 Rex.rex 与 Rex.fwd：' + widgets.length + ' 个模块');
 }
