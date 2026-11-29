@@ -19,8 +19,9 @@ https://raw.githubusercontent.com/zhiaon/rex-module/main/Xzhou.rex
 | 模块 | 版本 | 最低脚本引擎 | 功能 |
 | --- | --- | --- | --- |
 | [国漫片单](widgets/guoman.js) | 1.1.1 | 0.0.7 | 热门、近期首播、口碑、已完结、国漫电影、分类筛选、搜索及可选豆瓣评分 |
-| [日漫片单](widgets/anime-jp.js) | 1.0.1 | 0.0.7 | 热门日漫、本季新番、高分、剧场版、题材年份筛选及片名搜索 |
-| [流媒体片单](widgets/platform.js) | 1.0.1 | 0.0.7 | 按 Netflix、Disney+、爱奇艺、腾讯等平台在所选地区的上架情况浏览电影与剧集 |
+| [日漫片单](widgets/anime-jp.js) | 1.1.0 | 0.0.7 | 热门日漫、本季新番、高分、剧场版、题材年份筛选、片名搜索及可选豆瓣辅助评分 |
+| [流媒体片单](widgets/platform.js) | 1.1.0 | 0.0.7 | 按国际流媒体在所选地区的上架情况浏览电影与剧集 |
+| [国内平台专属片单](widgets/platform-cn.js) | 1.0.0 | 0.0.7 | 爱奇艺独播电影／剧集，以及哔哩哔哩独家番剧／国创 |
 | [追剧日历](widgets/calendar-tv.js) | 1.0.0 | 0.0.7 | 今日播出、本周播出、即将开播，以及按产地筛选的今日动画；免账号、免密钥 |
 | [追更](widgets/bangumi-follow.js) | 1.0.0 | 0.0.7 | 填 Bangumi 用户名即可看该账号的在看／看过／想看，以及今日更新番剧；免 key、免登录 |
 | [许舟弹幕](widgets/danmaku.js) | 4.9.6 | 0.0.2 | 对接 DandanPlay v2 兼容 API 的弹幕模块：搜索、分集、加载弹幕，需自行填写弹幕服务器 |
@@ -31,9 +32,11 @@ https://raw.githubusercontent.com/zhiaon/rex-module/main/Xzhou.rex
 https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/guoman.js
 https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/anime-jp.js
 https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/platform.js
+https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/platform-cn.js
 https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/danmaku.js
 https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/calendar-tv.js
 https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/bangumi-follow.js
+https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/tiangua.js
 ```
 
 最低脚本引擎版本不等于 Rex App 版本号。
@@ -49,8 +52,9 @@ https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/bangumi-follow.
 - 「已完结」采用 TMDB 的剧集结束状态，不保证原著故事已经改编完结。
 - 搜索会过滤不符合条件的条目，因此页数可能稀疏；某页为空不代表后续原始页一定没有匹配。
 - 二次元日漫以 TMDB 动画类型与产地日本筛选，包含跨季长篇与总集篇；「本季新番」指最近 90 天首播的剧集。
-- 播放平台依据 TMDB 的上架数据（订阅类），只反映某地区该平台是否有该条目，不代表条目可在本机直接观看；TMDB 目前没有中国大陆的平台数据，地区可选台湾、香港、新加坡、日本、美国。某平台在该地区无上架记录时列表为空，属数据现状而非故障。
-- 豆瓣功能通过 147 项离线测试、43 项兼容回归及有限的模拟联网样例验证；二次元日漫与播放平台已通过字段校验与联网抽查，尚未在 Rex App 内导入验证。
+- 流媒体片单依据 TMDB 的上架数据（订阅类），只反映某地区该平台是否有该条目，不代表条目可在本机直接观看；TMDB 目前没有中国大陆的平台数据，地区可选台湾、香港、新加坡、日本、美国。某平台在该地区无上架记录时列表为空，属数据现状而非故障。
+- 国内平台专属片单单独收录爱奇艺独播电影／剧集，以及哔哩哔哩独家番剧／国创；筛选沿用平台接口自身的独播／独家标记，不代表跨平台版权审计，也不提供播放源。接口并非稳定性有保证的公开 API；个别深页可能返回失败，应稍后重试。哔哩哔哩详情可直接重查；爱奇艺详情通常使用片单快照，缓存淘汰后若作品已换页需重新刷新片单。
+- 豆瓣评分通过 147 项离线测试、43 项兼容回归及有限的模拟联网样例验证；日漫片单与国际流媒体片单也通过字段校验和联网抽查。国内平台专属片单通过 17 项离线回放与 13 项匿名联网数据回放；这些结果均不等同于 Rex App 原生导入验收，目前尚未在 Rex App 内确认界面与端到端网络行为。
 - 追剧日历读取 TMDB 的今日排播与近期待播数据，只表示「今天／本周有排播」，不含具体集数与播出时间；「即将开播」指未来 30 天内首播的新剧。「今日动画」最多扫描 3 页当日排播，产地可选不限／中国／日本／美国。Trakt 的公开接口同样需要 client_id，因此这里不使用 Trakt，也不需要任何账号或密钥。
 - 追更使用 Bangumi 公开接口（api.bgm.tv），只需要在全局参数填用户名或 UID，不需要 API key 或登录；只能读取公开可见的收藏，账号把收藏设为私密时列表会为空。Trakt 的公开接口同样要求 client_id，做不到真正的免 key，因此这里改用 Bangumi。未填用户名时只有「今日新番」可用。
 - 许舟弹幕是播放器侧弹幕接入模块，不提供弹幕服务端；未填写「弹幕服务器」时不发请求，也不会显示弹幕。上游维护在 [Danmaku-Studio](https://github.com/zhiaon/Danmaku-Studio)，本合集保留一份同步副本，更新时运行 `node scripts/sync-danmaku.mjs` 再重建目录。
@@ -59,7 +63,7 @@ https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/bangumi-follow.
 
 ```text
 Xzhou.rex                   合集目录，供 Rex 订阅
-widgets/                    各模块源码（guoman.js、anime-jp.js、platform.js、calendar-tv.js、bangumi-follow.js、danmaku.js）
+widgets/                    各模块源码（guoman.js、anime-jp.js、platform.js、platform-cn.js、calendar-tv.js、bangumi-follow.js、tiangua.js、danmaku.js）
 assets/rex-icon.png         合集头像
 scripts/build-index.mjs     合集目录生成与一致性校验
 scripts/sync-danmaku.mjs    从 Danmaku-Studio 同步弹幕模块
