@@ -6,9 +6,9 @@
     {
       "id": "rex.anime.jp",
       "title": "日漫片单",
-      "description": "日本动画剧集与动画电影片单，含热门、本季新番、高分、剧场版与题材年份筛选，并支持按片名搜索。数据来自 TMDB，只提供条目与内置详情，不提供播放源。",
+      "description": "日本动画剧集与动画电影片单，含热门、本季新番、高分、剧场版与题材年份筛选，并支持按片名搜索。数据来自 TMDB，只提供条目与内置详情，不提供播放源。可选豆瓣辅助评分，无可靠匹配则不显示；列表仍按 TMDB 排序。",
       "requiredVersion": "0.0.7",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "author": "许舟",
       "url": "https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/anime-jp.js"
     },
@@ -42,9 +42,9 @@
     {
       "id": "rex.platform.catalog",
       "title": "流媒体片单",
-      "description": "按流媒体平台上架情况浏览电影与剧集，支持切换地区、平台与排序。片单取自已上线该平台的条目，不提供播放源；平台是否可用随地区版权变动，列表为空表示该地区暂无该平台上架记录。",
+      "description": "按流媒体平台上架情况浏览电影与剧集，支持切换地区、平台与排序。片单取自已上线该平台的条目，不提供播放源；平台是否可用随地区版权变动，列表为空表示该地区暂无该平台上架记录。可选豆瓣辅助评分，无可靠匹配则不显示；列表仍按 TMDB 排序。",
       "requiredVersion": "0.0.7",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "author": "许舟",
       "url": "https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/platform.js"
     }
