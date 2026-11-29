@@ -19,11 +19,15 @@ https://raw.githubusercontent.com/zhiaon/rex-module/main/Xzhou.rex
 | 模块 | 版本 | 最低脚本引擎 | 功能 |
 | --- | --- | --- | --- |
 | [国漫](widgets/guoman.js) | 1.1.0 | 0.0.7 | 热门、近期首播、口碑、已完结、国漫电影、分类筛选、搜索及可选豆瓣评分 |
+| [二次元日漫](widgets/anime-jp.js) | 1.0.0 | 0.0.7 | 热门日漫、本季新番、高分、剧场版、题材年份筛选及片名搜索 |
+| [播放平台](widgets/platform.js) | 1.0.0 | 0.0.7 | 按 Netflix、Disney+、爱奇艺、腾讯等平台在所选地区的上架情况浏览电影与剧集 |
 
-国漫单模块地址：
+单模块地址：
 
 ```text
 https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/guoman.js
+https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/anime-jp.js
+https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/platform.js
 ```
 
 最低脚本引擎版本不等于 Rex App 版本号。
@@ -38,15 +42,18 @@ https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/guoman.js
 - 「近期首播」指最近 180 天首次播出的剧集，不表示老番最近更新。
 - 「已完结」采用 TMDB 的剧集结束状态，不保证原著故事已经改编完结。
 - 搜索会过滤不符合条件的条目，因此页数可能稀疏；某页为空不代表后续原始页一定没有匹配。
-- 豆瓣功能通过 147 项离线测试、43 项兼容回归及有限的模拟联网样例验证；尚未在 Rex App 内导入验证。
+- 二次元日漫以 TMDB 动画类型与产地日本筛选，包含跨季长篇与总集篇；「本季新番」指最近 90 天首播的剧集。
+- 播放平台依据 TMDB 的上架数据（订阅类），只反映某地区该平台是否有该条目，不代表条目可在本机直接观看；TMDB 目前没有中国大陆的平台数据，地区可选台湾、香港、新加坡、日本、美国。某平台在该地区无上架记录时列表为空，属数据现状而非故障。
+- 豆瓣功能通过 147 项离线测试、43 项兼容回归及有限的模拟联网样例验证；二次元日漫与播放平台已通过字段校验与联网抽查，尚未在 Rex App 内导入验证。
 
 ## 仓库结构
 
 ```text
 Xzhou.rex                   合集目录，供 Rex 订阅
-widgets/guoman.js          国漫模块
-scripts/build-index.mjs    合集目录生成与一致性校验
-README.md                 使用说明
+widgets/                    各模块源码（guoman.js、anime-jp.js、platform.js）
+assets/rex-icon.png         合集头像
+scripts/build-index.mjs     合集目录生成与一致性校验
+README.md                   使用说明
 ```
 
 ## 以后新增模块
