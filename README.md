@@ -14,6 +14,16 @@ https://raw.githubusercontent.com/zhiaon/rex-module/main/Xzhou.rex
 
 以后更新模块时沿用这个主地址即可。旧的 `Rex.rex`、`Rex.fwd` 已停用，链接不再返回合集。
 
+## 首页包（可选）
+
+`Xzhou-home.rex` 是一份 Rex 首页列表包，导入后会自动摆好 7 个分区、18 个列表，不需要逐个添加：
+
+```text
+https://raw.githubusercontent.com/zhiaon/rex-module/main/Xzhou-home.rex
+```
+
+它引用同一仓库 `widgets/` 下的模块脚本，模块仍需能正常访问；首页包只负责分区与入口排版，不包含模块源码。若只想订阅模块，用上面的 `Xzhou.rex`；两者可以同时导入。
+
 ## 当前收录
 
 | 模块 | 版本 | 最低脚本引擎 | 功能 |
