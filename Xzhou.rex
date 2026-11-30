@@ -67,6 +67,15 @@
       "url": "https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/platform.js"
     },
     {
+      "id": "Pure",
+      "title": "Pure",
+      "description": "Pure 首页（剧集 / 电影 / 动画）共用：TMDB 数据，片名简介转简体中文",
+      "requiredVersion": "0.0.1",
+      "version": "1.5.0",
+      "author": "Pure",
+      "url": "https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/pure.js"
+    },
+    {
       "id": "rex.tiangua.drama",
       "title": "甜瓜短剧",
       "description": "甜瓜 AI 短剧片库：最新上架、分类浏览、搜索与详情播放，列表带海报。自带播放源，站点为单集整片，不做分集拆分。",
