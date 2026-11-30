@@ -15,9 +15,9 @@
     {
       "id": "rex.bangumi.follow",
       "title": "追更",
-      "description": "填写 Bangumi 用户名即可查看该账号的动画收藏：在看、看过、想看，以及今日更新的番剧。全部使用 Bangumi 公开接口，不需要 API key、不需要登录，也不提供播放源。",
+      "description": "免账号、免密钥的番剧放送表：今日新番、明日放送、本周放送、周末放送与本周高分。数据来自 Bangumi 公开放送表，只提供条目与详情，不提供播放源。",
       "requiredVersion": "0.0.7",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": "许舟",
       "url": "https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/bangumi-follow.js"
     },
