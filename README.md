@@ -24,6 +24,7 @@ https://raw.githubusercontent.com/zhiaon/rex-module/main/Xzhou.rex
 | [国内平台专属片单](widgets/platform-cn.js) | 1.1.0 | 0.0.7 | 爱奇艺独播电影／剧集、哔哩哔哩独家番剧／国创、腾讯视频独播电影、优酷电视剧频道官网首屏独播精选（单页） |
 | [追剧日历](widgets/calendar-tv.js) | 1.0.0 | 0.0.7 | 今日播出、本周播出、即将开播，以及按产地筛选的今日动画；免账号、免密钥 |
 | [追更](widgets/bangumi-follow.js) | 2.0.0 | 0.0.7 | 今日新番、明日放送、本周放送、周末放送与本周高分；免账号、免密钥，打开即抓取 |
+| [甜瓜短剧](widgets/tiangua.js) | 1.1.0 | 0.0.7 | 最新上架、分类浏览、搜索、详情播放；列表带海报，自带播放源 |
 | [许舟弹幕](widgets/danmaku.js) | 4.9.6 | 0.0.2 | 对接 DandanPlay v2 兼容 API 的弹幕模块：搜索、分集、加载弹幕，需自行填写弹幕服务器 |
 
 单模块地址：

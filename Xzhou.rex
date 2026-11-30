@@ -69,9 +69,9 @@
     {
       "id": "rex.tiangua.drama",
       "title": "甜瓜短剧",
-      "description": "甜瓜 AI 短剧片库：最新上架、分类浏览、搜索与详情播放。自带播放源，站点为单集整片，不做分集拆分。",
+      "description": "甜瓜 AI 短剧片库：最新上架、分类浏览、搜索与详情播放，列表带海报。自带播放源，站点为单集整片，不做分集拆分。",
       "requiredVersion": "0.0.7",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "许舟",
       "url": "https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/tiangua.js"
     }

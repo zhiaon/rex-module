@@ -2,10 +2,10 @@ var WidgetMetadata = {
   id: "rex.tiangua.drama",
   title: "甜瓜短剧",
   author: "许舟",
-  version: "1.0.0",
+  version: "1.1.0",
   requiredVersion: "0.0.7",
   contentType: "shortDrama",
-  description: "甜瓜 AI 短剧片库：最新上架、分类浏览、搜索与详情播放。自带播放源，站点为单集整片，不做分集拆分。",
+  description: "甜瓜 AI 短剧片库：最新上架、分类浏览、搜索与详情播放，列表带海报。自带播放源，站点为单集整片，不做分集拆分。",
   continuousPlay: false,
   detailCacheDuration: 300,
   modules: [
@@ -152,6 +152,77 @@ function toItem(row) {
 
 /* ───────────── 列表 ───────────── */
 
+var COVER_CACHE_KEY = "cover:v1";
+var COVER_TTL = 7 * 24 * 60 * 60 * 1000;
+var COVER_LIMIT = 400;
+var COVER_CONCURRENCY = 8;
+
+function coverFromHtml(html) {
+  if (typeof html !== "string" || !html) return "";
+  var m = /poster="([^"]+)"/.exec(html);
+  if (m && /^https:\/\/[^\s"]+\.(?:jpg|jpeg|png|webp)(?:\?[^\s"]*)?$/i.test(m[1])) return m[1];
+  m = /<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i.exec(html);
+  if (m && /^https:\/\//.test(m[1])) return m[1];
+  return "";
+}
+function coverCache() {
+  try {
+    var saved = Widget.storage.get(COVER_CACHE_KEY);
+    if (saved && typeof saved === "object" && saved.map && typeof saved.map === "object") return saved;
+  } catch (e) { /* 缓存不可用时直接抓取。 */ }
+  return { map: {} };
+}
+function coverCacheSave(cache) {
+  var keys = Object.keys(cache.map);
+  if (keys.length > COVER_LIMIT) {
+    keys.sort(function (a, b) { return (cache.map[a].at || 0) - (cache.map[b].at || 0); });
+    for (var i = 0; i < keys.length - COVER_LIMIT; i++) delete cache.map[keys[i]];
+  }
+  try { Widget.storage.set(COVER_CACHE_KEY, cache); } catch (e) { /* 忽略。 */ }
+}
+async function oneCover(slug) {
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return "";
+  try {
+    var res = await Widget.http.get(BASE + "/d/" + slug + "/", { headers: hdrs() });
+    return coverFromHtml(res && res.data);
+  } catch (e) {
+    return "";
+  }
+}
+// 列表接口不带图片，逐条从作品页取 poster；并发 4，结果缓存 7 天。
+async function fillCovers(items) {
+  if (!items.length) return items;
+  var cache = coverCache();
+  var now = Date.now();
+  var todo = [];
+  items.forEach(function (item) {
+    if (!item || item.coverUrl) return;
+    var slug = String(item.link || "").replace(/^tg:/, "");
+    var hit = cache.map[slug];
+    if (hit && typeof hit.url === "string" && hit.url && now - (hit.at || 0) < COVER_TTL) {
+      item.coverUrl = hit.url;
+      item.posterPath = hit.url;
+      item.backdropPaths = [hit.url];
+      return;
+    }
+    todo.push({ slug: slug, item: item });
+  });
+  for (var i = 0; i < todo.length; i += COVER_CONCURRENCY) {
+    var batch = todo.slice(i, i + COVER_CONCURRENCY);
+    var urls = await Promise.all(batch.map(function (job) { return oneCover(job.slug); }));
+    for (var j = 0; j < batch.length; j++) {
+      var url = urls[j];
+      if (!url) continue;
+      batch[j].item.coverUrl = url;
+      batch[j].item.posterPath = url;
+      batch[j].item.backdropPaths = [url];
+      cache.map[batch[j].slug] = { url: url, at: now };
+    }
+  }
+  coverCacheSave(cache);
+  return items;
+}
+
 async function loadLatest(params) {
   var rows = await wpGet("/wp-json/wp/v2/drama", {
     per_page: 20,
@@ -159,7 +230,7 @@ async function loadLatest(params) {
     orderby: "date",
     order: "desc",
   });
-  return rows.map(toItem).filter(Boolean);
+  return fillCovers(rows.map(toItem).filter(Boolean));
 }
 
 async function loadCategory(params) {
@@ -188,7 +259,7 @@ async function loadCategory(params) {
   if (q.drama_cat == null) delete q.drama_cat;
 
   var rows = await wpGet("/wp-json/wp/v2/drama", q);
-  return rows.map(toItem).filter(Boolean);
+  return fillCovers(rows.map(toItem).filter(Boolean));
 }
 
 async function search(params) {
@@ -201,7 +272,7 @@ async function search(params) {
     per_page: 20,
     page: page(params.page),
   });
-  return rows.map(toItem).filter(Boolean);
+  return fillCovers(rows.map(toItem).filter(Boolean));
 }
 
 /* ───────────── 详情 ───────────── */
