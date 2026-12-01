@@ -71,7 +71,7 @@
       "title": "Pure",
       "description": "Pure 首页（剧集 / 电影 / 动画）共用：TMDB 数据，片名简介转简体中文",
       "requiredVersion": "0.0.1",
-      "version": "1.5.0",
+      "version": "1.6.1",
       "author": "Pure",
       "url": "https://raw.githubusercontent.com/zhiaon/rex-module/main/widgets/pure.js"
     },
