@@ -35,7 +35,7 @@ https://raw.githubusercontent.com/zhiaon/rex-module/main/Xzhou-home.rex
 | [追剧日历](widgets/calendar-tv.js) | 1.0.0 | 0.0.7 | 今日播出、本周播出、即将开播，以及按产地筛选的今日动画；免账号、免密钥 |
 | [追更](widgets/bangumi-follow.js) | 2.0.0 | 0.0.7 | 今日新番、明日放送、本周放送、周末放送与本周高分；免账号、免密钥，打开即抓取 |
 | [甜瓜短剧](widgets/tiangua.js) | 1.1.0 | 0.0.7 | 最新上架、分类浏览、搜索、详情播放；列表带海报，自带播放源 |
-| [Pure](widgets/pure.js) | 1.5.0 | 0.0.1 | TMDB 影视聚合：榜单、分类、平台、片单、猫眼院线、地区剧集与综艺、动画专区，片名简介转简体中文 |
+| [Pure](widgets/pure.js) | 1.6.1 | 0.0.1 | TMDB 影视聚合：榜单、分类、平台、片单、猫眼院线、地区剧集与综艺、动画专区，片名简介转简体中文；含译名缓存与可选数据源降级 |
 | [许舟弹幕](widgets/danmaku.js) | 4.9.6 | 0.0.2 | 对接 DandanPlay v2 兼容 API 的弹幕模块：搜索、分集、加载弹幕，需自行填写弹幕服务器 |
 
 单模块地址：
