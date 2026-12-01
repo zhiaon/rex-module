@@ -1,7 +1,7 @@
 WidgetMetadata = {
   id: "Pure",
   title: "Pure",
-  version: "1.5.0",
+  version: "1.6.1",
   requiredVersion: "0.0.1",
   description: "Pure 首页（剧集 / 电影 / 动画）共用：TMDB 数据，片名简介转简体中文",
   author: "Pure",
@@ -1781,19 +1781,39 @@ async function regionalVariety(params) {
 var REX_DOUBAN_ROOT = "https://assets.rexnow.tv/scripts/datas/rex/douban";
 
 async function fetchDoubanMedia(category) {
-  var latest = formatDoubanMovies(
-    await requestData(REX_DOUBAN_ROOT + "/latest_" + category + ".json"),
-  );
-  if (latest.length > 0) {
-    return latest;
-  }
-  var dates = recentDateKeys(null);
-  for (var index = 0; index < dates.length; index += 1) {
-    var url = REX_DOUBAN_ROOT + "/douban_" + category + "_enriched_" + dates[index] + ".json";
-    var items = formatDoubanMovies(await requestData(url));
+  var items = [];
+  var keep = function (list) { // 存缓存前瘦身：最多 30 条，简介截短，避免占满存储
+    return list.slice(0, 30).map(function (it) {
+      var o = {}; for (var k in it) o[k] = it[k];
+      if (o.description) o.description = String(o.description).slice(0, 200);
+      return o;
+    });
+  };
+  try {
+    items = formatDoubanMovies(
+      await requestData(REX_DOUBAN_ROOT + "/latest_" + category + ".json"),
+    );
     if (items.length > 0) {
+      zhCacheSet(ZH_DB_CACHE_PREFIX + category, keep(items));
       return items;
     }
+    var dates = recentDateKeys(null);
+    for (var index = 0; index < dates.length; index += 1) {
+      var url = REX_DOUBAN_ROOT + "/douban_" + category + "_enriched_" + dates[index] + ".json";
+      var fallbackItems = formatDoubanMovies(await requestData(url));
+      if (fallbackItems.length > 0) {
+        zhCacheSet(ZH_DB_CACHE_PREFIX + category, keep(fallbackItems));
+        return fallbackItems;
+      }
+    }
+  } catch (error) {
+    console.log("豆瓣影视数据异常:", category, error && error.message);
+  }
+  // 可选数据源失败：用上一次成功的结果顶上，主列表照常显示
+  var cached = zhCacheGet(ZH_DB_CACHE_PREFIX + category);
+  if (Array.isArray(cached) && cached.length > 0) {
+    console.log("豆瓣影视数据不可用，使用上次成功结果:", category, cached.length);
+    return JSON.parse(JSON.stringify(cached));
   }
   console.log("豆瓣电影数据均不可用:", category);
   return [];
@@ -2227,45 +2247,175 @@ function zhBestLogo(list) {
   }
   return best ? best.file_path : "";
 }
+// ===== 译名结果缓存 + 并发闸门 =====
+// 同一 TMDB id 的中文译名/无字图在 6 小时内只请求一次，跨调用共享（storage 按模块隔离，同步读写）。
+// 并发的 TMDB 详情请求同时最多 6 个，避免首页多行同时展开时打满连接。
+var ZH_TR_CACHE_PREFIX = "zhtr:";
+var ZH_DB_CACHE_PREFIX = "zhdb:";
+var ZH_MY_CACHE_PREFIX = "zhmy:cinema";
+var ZH_TR_TTL = 6 * 3600 * 1000;
+var ZH_TR_MAX = 400;
+function zhStore() {
+  try { return Widget && Widget.storage ? Widget.storage : null; } catch (e) { return null; }
+}
+function zhCacheKey(type, id) { return ZH_TR_CACHE_PREFIX + type + ":" + id; }
+function zhCachedItems(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter(function (it) {
+    if (!it || typeof it !== "object" || Array.isArray(it)) return false;
+    if (it.type !== "tmdb" && it.type !== "url") return false;
+    if (it.type === "tmdb" ? !/^\d+$/.test(String(it.id || "")) : typeof it.id !== "string" || !/^https?:\/\//.test(it.id)) return false;
+    if (it.mediaType !== "movie" && it.mediaType !== "tv") return false;
+    if (typeof it.title !== "string" || !it.title) return false;
+    var fields = ["description", "posterPath", "backdropPath", "releaseDate", "genreTitle", "link", "titleLogoPath"];
+    for (var i = 0; i < fields.length; i++) if (it[fields[i]] != null && typeof it[fields[i]] !== "string") return false;
+    return it.rating == null || typeof it.rating === "number" && isFinite(it.rating);
+  }).map(function (it) {
+    var copy = {}; for (var k in it) if (Object.prototype.hasOwnProperty.call(it, k)) copy[k] = it[k];
+    if (typeof copy.description !== "string") copy.description = "";
+    return copy;
+  });
+}
+function zhCacheGet(key) {
+  var st = zhStore();
+  if (!st) return null;
+  try {
+    var v = st.get(key);
+    if (!v || typeof v !== "object" || typeof v.t !== "number" || !isFinite(v.t) || v.t > Date.now()) return null;
+    if (Date.now() - v.t > ZH_TR_TTL) { try { st.remove(key); } catch (e2) {} return null; }
+    if (key.indexOf(ZH_TR_CACHE_PREFIX) === 0) {
+      var d = v.d, fields = ["p", "b", "tp", "lg", "la", "t", "d"];
+      if (!d || typeof d !== "object" || Array.isArray(d) || typeof d.tr !== "boolean") return null;
+      for (var i = 0; i < fields.length; i++) if (typeof d[fields[i]] !== "string") return null;
+      return d;
+    }
+    if (key.indexOf(ZH_DB_CACHE_PREFIX) === 0) return zhCachedItems(v.d);
+    if (key === ZH_MY_CACHE_PREFIX) {
+      var c = v.d;
+      if (!c || typeof c !== "object" || !Array.isArray(c.hot) || !Array.isArray(c.coming)) return null;
+      return { hot: zhCachedItems(c.hot), coming: zhCachedItems(c.coming) };
+    }
+    return v.d || null;
+  } catch (e) { return null; }
+}
+function zhCacheSet(key, data) {
+  var st = zhStore();
+  if (!st) return;
+  try {
+    st.set(key, { t: Date.now(), d: data });
+    var keys = st.keys().filter(function (k) { return String(k).indexOf(ZH_TR_CACHE_PREFIX) === 0; });
+    if (keys.length > ZH_TR_MAX) { // 超量时按写入时间淘汰最旧的一半
+      keys.map(function (k) { var v = st.get(k); return { k: k, t: (v && v.t) || 0 }; })
+        .sort(function (a, b) { return a.t - b.t; })
+        .slice(0, Math.ceil(keys.length - ZH_TR_MAX / 2))
+        .forEach(function (x) { try { st.remove(x.k); } catch (e) {} });
+    }
+  } catch (e) {}
+}
+var ZH_TR_LIMIT = 8, ZH_TR_ACTIVE = 0, ZH_TR_QUEUE = [], ZH_TR_INFLIGHT = {};
+function zhGate(task) {
+  return new Promise(function (resolve, reject) {
+    function run() {
+      ZH_TR_ACTIVE++;
+      Promise.resolve().then(task).then(
+        function (v) { ZH_TR_ACTIVE--; zhPump(); resolve(v); },
+        function (e) { ZH_TR_ACTIVE--; zhPump(); reject(e); }
+      );
+    }
+    if (ZH_TR_ACTIVE < ZH_TR_LIMIT) run(); else ZH_TR_QUEUE.push(run);
+  });
+}
+function zhPump() {
+  while (ZH_TR_ACTIVE < ZH_TR_LIMIT && ZH_TR_QUEUE.length) { var next = ZH_TR_QUEUE.shift(); next(); }
+}
 // 一个请求同时拿：无字海报/横图（images）+ 需要时的中文译名（translations）
-async function zhTranslate(it) {
-  if (!it || !it.id) return;
+// 返回值归一化成可缓存的小对象：{p,b,tp,lg,t,d,la,tr}
+async function zhFetchTr(type, id, withTr) {
+  var res = await Widget.tmdb.get(type + "/" + id, { params: {
+    append_to_response: withTr ? "images,translations" : "images",
+    include_image_language: "null,xx,zh,en"
+  } });
+  var imgs = (res && res.images) || {};
+  var out = {
+    p: zhBestImg(imgs.posters, true),
+    b: zhBestImg(imgs.backdrops, false),
+    tp: zhBestZhPoster(imgs.posters),
+    lg: zhBestLogo(imgs.logos),
+    la: (res && (res.last_air_date || (res.last_episode_to_air && res.last_episode_to_air.air_date))) || "",
+    tr: !!withTr,
+    t: "", d: "",
+  };
+  if (!withTr) return out;
+  var tr0 = res && res.translations;
+  var list = tr0 && Array.isArray(tr0.translations) ? tr0.translations : [];
+  var pick = function (field) {
+    var order = ["CN", "SG", "TW", "HK"];
+    for (var o = 0; o < order.length; o++) {
+      for (var k = 0; k < list.length; k++) {
+        var tr = list[k];
+        if (tr.iso_639_1 === "zh" && tr.iso_3166_1 === order[o] && tr.data && tr.data[field]) return tr.data[field];
+      }
+    }
+    return "";
+  };
+  out.t = pick(type === "movie" ? "title" : "name");
+  out.d = pick("overview");
+  return out;
+}
+function zhBudgetEnded(budget) { return !!(budget && (budget.closed || Date.now() >= budget.deadline)); }
+function zhRequestTr(type, id, withTr, budget) {
+  var key = zhCacheKey(type, id), pending = ZH_TR_INFLIGHT[key];
+  if (pending) { pending.__zhBudgets.push(budget); return pending; }
+  var budgets = [budget];
+  pending = zhGate(function () {
+    if (!budgets.some(function (b) { return !zhBudgetEnded(b); })) return null;
+    return zhFetchTr(type, id, withTr);
+  }).then(function (v) {
+    delete ZH_TR_INFLIGHT[key];
+    if (v) zhCacheSet(key, v); // 已发请求可预热缓存，但不得越过调用者预算改条目
+    return v;
+  }, function (e) { delete ZH_TR_INFLIGHT[key]; throw e; });
+  pending.__zhBudgets = budgets;
+  ZH_TR_INFLIGHT[key] = pending;
+  return pending;
+}
+async function zhTranslate(it, budget) {
+  if (!it || !it.id || zhBudgetEnded(budget)) return;
   if (String(it.id).indexOf(".") >= 0 || !/^\d+$/.test(String(it.id))) return;
   var needT = zhNeeds(it.title), needD = !it.description || zhNeeds(it.description);
   var type = it.mediaType === "movie" ? "movie" : "tv";
+  var key = zhCacheKey(type, it.id);
   try {
-    var res = await Widget.tmdb.get(type + "/" + it.id, { params: {
-      append_to_response: (needT || needD) ? "images,translations" : "images",
-      include_image_language: "null,xx,zh,en"
-    } });
-    var imgs = (res && res.images) || {};
-    var p = zhBestImg(imgs.posters, true), b = zhBestImg(imgs.backdrops, false);
-    // rex_art=text：有中文片名海报就换上；没有就保留原版海报（通常印着原文片名），不换成无字海报
-    var tp = it.__tp ? zhBestZhPoster(imgs.posters) : "";
-    if (tp) it.posterPath = tp;
-    else if (p && !it.__tp && !it.__keepPoster) it.posterPath = p;
-    if (b) it.backdropPath = b;
-    var lg = zhBestLogo(imgs.logos);
-    if (lg) it.titleLogoPath = lg;
-    if (it.__lastAir) { // 长寿节目按最近一集的播出日期显示和排序，而不是首播日期
-      var la = res && (res.last_air_date || (res.last_episode_to_air && res.last_episode_to_air.air_date));
-      if (la) it.releaseDate = la;
-    }
-    if (!needT && !needD) return;
-    var tr0 = res && res.translations;
-    var list = tr0 && Array.isArray(tr0.translations) ? tr0.translations : [];
-    var pick = function (field) {
-      var order = ["CN", "SG", "TW", "HK"];
-      for (var o = 0; o < order.length; o++) {
-        for (var k = 0; k < list.length; k++) {
-          var tr = list[k];
-          if (tr.iso_639_1 === "zh" && tr.iso_3166_1 === order[o] && tr.data && tr.data[field]) return tr.data[field];
-        }
+    var data = zhCacheGet(key);
+    // 缓存里没有译名（上次调用不需要）而这次需要时，补一次带 translations 的请求
+    if (!data || ((needT || needD) && !data.tr)) {
+      var wantTr = needT || needD || !!(data && data.tr);
+      // 同一 id 共享在途请求；若共享的是 images-only 请求，需译名的调用者补取 translations。
+      var fresh = await zhRequestTr(type, it.id, wantTr, budget);
+      if (zhBudgetEnded(budget)) return;
+      if (fresh && wantTr && !fresh.tr) {
+        fresh = await zhRequestTr(type, it.id, true, budget);
+        if (zhBudgetEnded(budget)) return;
       }
-      return "";
-    };
-    if (needT) { var t = pick(type === "movie" ? "title" : "name"); if (t) it.title = t; }
-    if (needD) { var d = pick("overview"); if (d) it.description = d; else if (zhNeeds(it.description)) it.description = ""; }
+      if (fresh) {
+        if (data && data.tr && !fresh.tr) { fresh.tr = true; fresh.t = data.t; fresh.d = data.d; }
+        zhCacheSet(key, fresh);
+        data = fresh;
+      }
+    }
+    if (!data || zhBudgetEnded(budget)) return;
+    // 海报模式只在应用缓存时选择，缓存不含调用者模式，避免跨行互相污染。
+    // 高分信息卡保留官方海报；有字模式优先中文海报，无字模式只用无字海报。
+    if (!it.__keepPoster) {
+      if (it.__tp && data.tp) it.posterPath = data.tp;
+      else if (!it.__tp && data.p) it.posterPath = data.p;
+    }
+    if (data.b) it.backdropPath = data.b;
+    if (data.lg) it.titleLogoPath = data.lg;
+    if (it.__lastAir && data.la) it.releaseDate = data.la; // 长寿节目按最近一集的播出日期显示和排序
+    if (!needT && !needD) return;
+    if (needT) { if (data.t) it.title = data.t; }
+    if (needD) { if (data.d) it.description = data.d; else if (zhNeeds(it.description)) it.description = ""; }
   } catch (e) {
     console.log("取无字封面/中文译名失败:", it.id, e && e.message);
   }
@@ -2323,9 +2473,11 @@ async function zhEnrich(result) {
   var todo = items.slice(0, 40).filter(function (it) { return !!it; });
   if (!todo.length) return result;
   // 同时查，最多等 3 秒；超时的条目先按原样显示，不让整行一直转圈
-  var all = Promise.all(todo.map(function (it) { return zhTranslate(it).catch(function () {}); }));
+  var budget = { deadline: Date.now() + 3000, closed: false };
+  var all = Promise.all(todo.map(function (it) { return zhTranslate(it, budget).catch(function () {}); }));
   if (typeof setTimeout === "function") await Promise.race([all, zhSleep(3000)]);
   else await all;
+  budget.closed = true;
   return result;
 }
 var __zh_categories = categories;
@@ -2494,15 +2646,36 @@ async function myCinemaData() {
   cOut.sort(function (a, b) { return a.it.releaseDate < b.it.releaseDate ? -1 : a.it.releaseDate > b.it.releaseDate ? 1 : a.i - b.i; });
   // Rex 只把前 12 条左右交给首页卡片（列表页才拿全部），所以热映、待映交替排，卡片两个 Tab 都有数据；卡片里再各自排序
   var cList = cOut.map(function (o) { return o.it; });
-  return { hot: zhFix(hotOut, true), coming: zhFix(cList, true) };
+  var packed = { hot: zhFix(hotOut, true), coming: zhFix(cList, true) };
+  // 猫眼和 TMDB 备用数据都没拿到时，用上一次成功的结果顶上，不让「院线」整行空白
+  if (!packed.hot.length && !packed.coming.length) {
+    var lastGood = zhCacheGet(ZH_MY_CACHE_PREFIX);
+    if (lastGood && ((lastGood.hot || []).length || (lastGood.coming || []).length)) {
+      console.log("院线数据源均不可用，使用上次成功结果");
+      return lastGood;
+    }
+    throw new Error("院线数据获取失败：猫眼与 TMDB 均未返回数据");
+  }
+  zhCacheSet(ZH_MY_CACHE_PREFIX, {
+    hot: packed.hot.slice(0, 30),
+    coming: packed.coming.slice(0, 40),
+  });
+  return packed;
 }
 // 热映、待映两行各调一次：2 分钟内共用同一份数据，不重复请求猫眼
 var MY_CACHE = null;
 async function myCinemaCached() {
   if (MY_CACHE && Date.now() - MY_CACHE.t < 120000) return MY_CACHE.p;
-  var p = myCinemaData();
+  var p = myCinemaData().catch(function (e) {
+    console.log("院线数据获取失败:", e && e.message);
+    var lastGood = zhCacheGet(ZH_MY_CACHE_PREFIX);
+    // 失败也不让入口抛错：有上次结果就用，没有就给空行，主列表和其他分区照常显示
+    return lastGood && Array.isArray(lastGood.hot) && Array.isArray(lastGood.coming) ? lastGood : { hot: [], coming: [] };
+  });
   MY_CACHE = { t: Date.now(), p: p };
-  p.catch(function () { MY_CACHE = null; });
+  p.then(function (d) {
+    if (!d || (!d.hot.length && !d.coming.length)) MY_CACHE = null; // 空结果不缓存 2 分钟，下次再试
+  }, function () { MY_CACHE = null; });
   return p;
 }
 function myCopy(list) { return list.map(function (it) { var o = {}; for (var k in it) o[k] = it[k]; return o; }); }
